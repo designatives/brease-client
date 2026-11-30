@@ -67,7 +67,6 @@ export interface Brease {
     locale?: string
     // null: top-level pages only.
     parentId?: string | null
-    template?: string
     withContent?: boolean
   }): Promise<PageRef<T>[]>
   getNavigation(key: string, opts: { locale: string }): Promise<Navigation | null>
@@ -284,7 +283,6 @@ export function createBrease(opts: BreaseOptions = {}): Brease {
       return request<PageRef<T>[]>('/content-api/pages', {
         locale: o.locale,
         parentId: o.parentId === null ? '' : o.parentId,
-        template: o.template,
         withContent: o.withContent ? '1' : undefined
       })
     },

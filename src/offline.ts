@@ -257,15 +257,12 @@ export function offlineFetch(load: () => Promise<Seed>, mediaUrl: string): typeo
       const wanted = q.get('locale') ? [locale] : locales
       const withContent = q.get('withContent') === '1'
       const parent = q.has('parentId') ? q.get('parentId') || null : undefined
-      const template = q.get('template')
       const refs: PageRef[] = []
       for (const [pageId, page] of Object.entries(seed.pages)) {
         if (parent !== undefined && (page.meta.parentId ?? null) !== parent) continue
         for (const l of wanted) {
           const entry = page.locales[l]
           if (!entry) continue
-          const tpl = typeof entry.content?.template === 'string' ? entry.content.template : null
-          if (template && tpl !== template) continue
           if (withContent && entry.hidden) continue
           refs.push({
             pageId,
@@ -277,7 +274,6 @@ export function offlineFetch(load: () => Promise<Seed>, mediaUrl: string): typeo
             index: entry.seo?.robots?.index !== false,
             parentId: page.meta.parentId ?? null,
             order: page.meta.order ?? 0,
-            template: tpl,
             ...(withContent
               ? { content: resolveContent(seed, entry.content ?? {}, l, mediaUrl) as Record<string, unknown> }
               : {})

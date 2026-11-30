@@ -17,7 +17,7 @@ brease-seed/
   language. The home page's slug is `""`; the site-wide page is `pg_global` with slug `_global`.
 - **Languages**: one `<locale>.json` per language a page exists in. A page left out of a language on purpose has no
   file for it. Every language used must be one of the site's languages in Brease.
-- **content**: the shape your templates read. With `content.template` when the site has more than one template.
+- **content**: the shape your layouts read. No `template` field: the layout follows the page's place in the site.
   Sections: `"sections": [{ "id": "sec_…", "type": "<folder name>", …fields }]`, same ids, order and types in every
   language of a page.
 - **Links**: `{ "label", "href" }`; a link to a page of the site adds `"pageId"` so its URL follows each language.

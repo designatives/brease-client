@@ -120,8 +120,6 @@ export type PageRef<T = Record<string, unknown>> = Pick<
   // The page tree as arranged in Brease.
   parentId?: string | null
   order?: number
-  // content.template, on sites whose pages name one.
-  template?: string | null
   // With getPages({ withContent: true }).
   content?: T
 }

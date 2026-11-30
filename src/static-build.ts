@@ -153,13 +153,15 @@ const MIME: Record<string, string> = {
   '.webm': 'video/webm'
 }
 
-// The template for a page: templates/<template>.html for pages that name one, templates/home.html for the home
-// page when there is one, else templates/page.html.
-export function templateFor(root: string, page: { slug: string; template?: string | null }) {
+// The HTML file for a page, by where it sits: templates/home.html for the home page, templates/<first segment>.html
+// for pages under that path (templates/news.html for news/*), else templates/page.html.
+export function templateFor(root: string, page: { slug: string }) {
   const dir = join(root, TEMPLATES_DIR)
+  const slug = page.slug.replace(/^\/+|\/+$/g, '')
+  const section = slug.includes('/') ? slug.split('/')[0] : null
   const candidates = [
-    page.template ? `${page.template}.html` : null,
-    page.slug === '' ? 'home.html' : null,
+    slug === '' ? 'home.html' : null,
+    section ? `${section}.html` : null,
     'page.html'
   ].filter((c): c is string => !!c)
   for (const name of candidates) if (existsSync(join(dir, name))) return join(dir, name)
@@ -172,12 +174,9 @@ export const navigationKeys = (html: string) => [
 ]
 
 async function renderPage(brease: Brease, root: string, slug: string, locale: string) {
-  const page = (await brease.getPage(slug, { locale })) as (Page & { template?: string | null }) | null
+  const page = await brease.getPage(slug, { locale })
   if (!page) return null
-  const file = templateFor(root, {
-    slug,
-    template: (page.content as { template?: string }).template ?? page.template
-  })
+  const file = templateFor(root, { slug })
   if (!file) throw new Error(`No template for "${slug || 'home'}": add ${TEMPLATES_DIR}/page.html`)
   const template = readFileSync(file, 'utf8')
   const [global, navigations, locales] = await Promise.all([

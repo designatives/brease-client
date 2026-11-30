@@ -52,7 +52,7 @@ const brease = createBrease({
 
 await brease.getSite() // name, url (the public address), locales, defaultLocale, localeStrategy, global SEO, analytics
 await brease.getPage<Home>('', { locale: 'en' }) // Page<Home> | null ('' is the home page)
-await brease.getPages({ locale: 'en' }) // [{ pageId, locale, slug, url, hidden, name, index, parentId, order, template }]
+await brease.getPages({ locale: 'en' }) // [{ pageId, locale, slug, url, hidden, name, index, parentId, order }]
 await brease.getPages({ locale: 'en', parentId: news.pageId, withContent: true }) // a news list, with each page's content
 await brease.getPages({ locale: 'en', parentId: null }) // top-level pages only
 await brease.getNavigation('main', { locale: 'en' }) // { key, locale, items } | null
@@ -68,7 +68,7 @@ await brease.sitemap(site.url) // [{ url, alternates }]: pages search may show
 - 429 and 5xx responses (and network errors) are retried twice with backoff; `Retry-After` is honoured.
 - Commit pinning: the `x-brease-commit` header is sent from the commit the host is building (`VERCEL_GIT_COMMIT_SHA` on Vercel, `WORKERS_CI_COMMIT_SHA` on Cloudflare Workers Builds, `CF_PAGES_COMMIT_SHA` on Cloudflare Pages), so every deployment reads the content release that was built and tested with its code. On a Brease draft branch the `x-brease-branch` header (from the same host's `VERCEL_GIT_COMMIT_REF`, `WORKERS_CI_BRANCH` or `CF_PAGES_BRANCH`) lets later commits there, such as a developer's fix, still read the draft's content. Drafts need a preview token: with a production token a draft's commit or branch reads the live release. These are build-time variables: pages rendered at request time on Cloudflare read the live release unless you pass `commit` yourself.
 - `sitemap()` lists only pages search may show: not hidden, not kept out of search (`index: false`, the page's "Show in search results" switch), and no site-wide `_` pages. It has no `lastModified`: releases are immutable snapshots and do not track per-page edit times.
-- `getPages({ parentId, template, withContent })` narrows the list to a page's children or one template, and with
+- `getPages({ parentId, withContent })` narrows the list to a page's children, and with
   `withContent` adds each page's content (one locale, hidden pages left out, up to 100 pages): build news, team or
   job lists from it instead of fetching every page.
 - `site.url` is the site's public address (its primary domain), the one Brease uses in canonical URLs and hreflang; use it for the sitemap and `metadataBase` rather than an env variable of your own.
@@ -255,11 +255,11 @@ Brease works with any routing: `getPage()` and friends don't care how a site is 
 app/
   [[...path]]/
     layout.tsx       root layout: <html lang>, the locale context for the page
-    page.tsx         every page in every locale; the page's content picks its template
+    page.tsx         every page in every locale; where the page sits picks its layout
     not-found.tsx
   og/[[...path]]/route.tsx      share images (image files can't sit inside an optional catch-all)
   api/…, sitemap.ts, robots.ts, other route handlers   unchanged: static routes win over the catch-all
-brease/templates.tsx            { home: …, article: … }, the site's own page templates
+brease/layouts.tsx              layoutFor(slug): the site's own page layouts (home, article, page)
 ```
 
 ```tsx
@@ -291,7 +291,7 @@ export default async function RootLayout({ children, params }: Props) {
 // app/[[...path]]/page.tsx (replaces app/page.tsx and app/[slug]/page.tsx)
 import { notFound } from 'next/navigation'
 import { toMetadata } from 'brease-client/next'
-import { templates } from '@/brease/templates'
+import { layoutFor } from '@/brease/layouts'
 import { brease } from '@/lib/brease'
 
 export const revalidate = 60
@@ -301,8 +301,8 @@ type Props = { params: Promise<{ path?: string[] }> }
 async function load(params: Props['params']) {
   const route = await brease.route((await params).path)
   const page = route && (await brease.getPage<Content>(route.slug, { locale: route.locale }))
-  const Template = page && templates[page.content.template]
-  return page && route && Template ? { page, locale: route.locale, Template } : null
+  // The layout follows the route: '' is the home page, news/* are articles, the rest are pages.
+  return page && route ? { page, locale: route.locale, Layout: layoutFor(route.slug) } : null
 }
 
 export async function generateStaticParams() {
@@ -323,7 +323,7 @@ export default async function Page({ params }: Props) {
   const loaded = await load(params)
   if (!loaded) notFound()
   // Pass the locale to everything else that reads Brease: navigations, shared "_" pages, site SEO.
-  return <loaded.Template page={loaded.page} locale={loaded.locale} />
+  return <loaded.Layout page={loaded.page} locale={loaded.locale} />
 }
 ```
 
@@ -396,8 +396,8 @@ the site:
 ```
 templates/
   home.html       the home page (slug "")
-  page.html       every other page, unless a page names its own template
-  room.html       pages whose content has "template": "room"
+  page.html       every other page
+  rooms.html      pages under rooms/ (the first segment of the slug), when the file exists
 css/ js/ img/     the site's own files, copied as they are
 package.json      "build": "brease-client build", "dev": "brease-client serve"
 ```
@@ -645,7 +645,7 @@ curl -H "Authorization: Bearer $BREASE_TOKEN" "https://api.brease.io/content-api
 | Route | Query | Returns |
 | --- | --- | --- |
 | `GET /content-api/site` | | `{ name, url, locales, defaultLocale, localeStrategy, urlTemplate, seo: { <locale>: … }, analytics }` |
-| `GET /content-api/pages` | `locale`, `parentId`, `template`, `withContent` | `[{ pageId, locale, slug, url, hidden, name, index, parentId, order, template, content? }]` |
+| `GET /content-api/pages` | `locale`, `parentId`, `withContent` | `[{ pageId, locale, slug, url, hidden, name, index, parentId, order, content? }]` |
 | `GET /content-api/page` | `slug`, `locale` | one page (below); 404 when missing or hidden |
 | `GET /content-api/navigations/:key` | `locale` | `{ key, locale, items: [{ id, label, url, pageId?, target?, children }] }` |
 | `GET /content-api/redirects` | | `[{ source, destination, status }]` |
@@ -663,7 +663,6 @@ A page:
   "url": "/about",
   "hidden": false,
   "content": {
-    "template": "page",
     "title": "About us",
     "image": { "assetId": "ast_…", "url": "https://…/team.webp", "alt": "Our team", "width": 2400, "height": 1600 },
     "cta": { "label": "Contact us", "href": "/contact", "pageId": "pg_contact" }

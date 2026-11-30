@@ -54,15 +54,15 @@ All docs pages are also available as Markdown: replace `https://docs.brease.io/d
   hands it to components. Output folder is `dist/<project>/browser` (Angular 17+) or `dist/<project>`.
 
 ## Static HTML (README: "Static HTML sites")
-- Move each kind of page into `templates/` (`home.html`, `page.html`, `<template>.html`), keep CSS/JS/images as
+- Move each kind of page into `templates/` (`home.html`, `page.html`, and `<section>.html` for pages under `<section>/`), keep CSS/JS/images as
   they are, mark content with `data-brease`, put `<!-- brease:head -->` in `<head>`.
 - `package.json` scripts: `"build": "brease-client build"`, `"dev": "brease-client serve"`. Output in `dist/`.
 - Menus: `data-brease="nav:main"`; language switcher: `data-brease="locales"`; active item:
   `data-brease-current-class`.
 
 ## Sites not built with JavaScript (PHP, WordPress themes, Hugo, Jekyll)
-- They become static HTML sites built with `brease-client build`: the rendered HTML of each kind of page becomes a
-  template. Keep URLs the same; add redirects for any that change.
+- They become static HTML sites built with `brease-client build`: the rendered HTML of each kind of page becomes an
+  HTML file in `templates/`, picked by the page's route. Keep URLs the same; add redirects for any that change.
 
 ## Another framework
 - Find where it loads data on the server or at build time and read pages there with brease-client, never in the

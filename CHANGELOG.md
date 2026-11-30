@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.19.0
+
+- Breaking: page templates are no longer a Brease concept. `getPages()` drops the `template` option and page
+  references no longer carry `template`; a `template` field in a page's content is plain data like any other.
+  Pick a page's layout from its route (the home page, pages under a parent such as `news/`) and build lists from a
+  parent page's children with `getPages({ parentId, withContent: true })`.
+- `brease-client build` picks the HTML file by route: `templates/home.html` for the home page,
+  `templates/<first segment>.html` for pages under that path when the file exists, else `templates/page.html`.

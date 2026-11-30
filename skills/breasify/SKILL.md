@@ -75,10 +75,12 @@ Decide each page's content shape: plain fields for one-off pages, a `sections` l
 and remove blocks. Things every page shares (header and footer texts, contact details) go on the site-wide page,
 slug `_global`, read with empty defaults so the site renders without it. Menus are navigations (`main`, `footer`).
 
-- Describe each template in `content.schema.json`, and each section type in its `section.json`
+- Pick each page's layout from where it sits (the home page, pages under `news/`, every other page), never from a
+  field in its content. Lists (news, team, jobs) are a parent page's children: `getPages({ parentId, withContent })`.
+- Describe the pages' content in one `content.schema.json`, and each section type in its `section.json`
   (docs: [content schema](https://docs.brease.io/docs/developers/content-schema),
   [sections](https://docs.brease.io/docs/developers/sections)).
-- Replace hard-coded text, images and links in the templates with values from `page.content`.
+- Replace hard-coded text, images and links in the layouts with values from `page.content`.
 - Mark every element that shows a content value with `data-brease` (`fieldPath`, `navPath`, `sectionAttrs`) so
   editors can click it in the preview. Details: [editor markers](https://docs.brease.io/docs/developers/editor-markers).
 
@@ -93,7 +95,7 @@ images: the seed is a copy, and the person decides what to remove later. (Moving
 
 ## 6. Add BREASE.md
 
-Write `BREASE.md` at the site's root: the stack, where content is read, the content model (pages, templates,
+Write `BREASE.md` at the site's root: the stack, where content is read, the content model (pages, layouts by route,
 section types), the marker rules and how caching works. It's what Brease's AI reads before every change.
 Template: [BREASE.md docs](https://docs.brease.io/docs/developers/brease-md).
 
