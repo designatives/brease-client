@@ -40,9 +40,14 @@ export type Seed = {
 }
 
 // Reads a brease-seed/ folder (Node only: offline mode runs on the server or at build time).
+// The specifier is a variable with ignore hints so bundlers leave these imports alone: a browser bundle that imports
+// brease-client must not try to resolve Node modules it never runs.
+const nodeImport = (specifier: string) =>
+  import(/* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ specifier)
+
 export async function readSeed(dir: string): Promise<Seed> {
-  const { readFile, readdir } = await import('node:fs/promises')
-  const { join } = await import('node:path')
+  const { readFile, readdir } = (await nodeImport('node:fs/promises')) as typeof import('node:fs/promises')
+  const { join } = (await nodeImport('node:path')) as typeof import('node:path')
   const json = async <T>(path: string, fallback?: T): Promise<T> => {
     try {
       return JSON.parse(await readFile(join(dir, path), 'utf8')) as T
