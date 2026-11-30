@@ -7,15 +7,18 @@ import { templateFor } from './static-build'
 // The HTML file is picked by where the page sits, not by a field in its content.
 describe('templateFor', () => {
   const root = mkdtempSync(join(tmpdir(), 'brease-templates-'))
-  mkdirSync(join(root, 'templates'))
-  for (const f of ['home.html', 'page.html', 'news.html']) writeFileSync(join(root, 'templates', f), f)
-  const pick = (slug: string) => templateFor(root, { slug })?.split('/').pop()
+  mkdirSync(join(root, 'templates', 'news'), { recursive: true })
+  for (const f of ['home.html', 'page.html', 'contact.html', 'news.html', 'news/page.html'])
+    writeFileSync(join(root, 'templates', f), f)
+  const pick = (slug: string) => templateFor(root, { slug })?.split('/templates/').pop()
 
   it('uses home.html for the home page', () => expect(pick('')).toBe('home.html'))
-  it('uses <first segment>.html for pages under that path', () =>
-    expect(pick('news/open-day')).toBe('news.html'))
-  it('uses page.html for the section page itself and everything else', () => {
-    expect(pick('news')).toBe('page.html')
-    expect(pick('about/team')).toBe('page.html')
+  it('uses <slug>.html for that one page', () => {
+    expect(pick('contact')).toBe('contact.html')
+    expect(pick('news')).toBe('news.html')
   })
+  it('uses <first segment>/page.html for the pages under it', () => {
+    expect(pick('news/open-day')).toBe('news/page.html')
+  })
+  it('uses page.html for everything else', () => expect(pick('about/team')).toBe('page.html'))
 })

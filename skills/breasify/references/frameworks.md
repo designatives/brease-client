@@ -54,7 +54,7 @@ All docs pages are also available as Markdown: replace `https://docs.brease.io/d
   hands it to components. Output folder is `dist/<project>/browser` (Angular 17+) or `dist/<project>`.
 
 ## Static HTML (README: "Static HTML sites")
-- Move each kind of page into `templates/` (`home.html`, `page.html`, and `<section>.html` for pages under `<section>/`), keep CSS/JS/images as
+- Move each kind of page into `templates/` (`home.html`, `page.html`, `<slug>.html` for a one-of-a-kind page, `<section>/page.html` for the pages under `<section>/`), keep CSS/JS/images as
   they are, mark content with `data-brease`, put `<!-- brease:head -->` in `<head>`.
 - `package.json` scripts: `"build": "brease-client build"`, `"dev": "brease-client serve"`. Output in `dist/`.
 - Menus: `data-brease="nav:main"`; language switcher: `data-brease="locales"`; active item:

@@ -397,7 +397,8 @@ the site:
 templates/
   home.html       the home page (slug "")
   page.html       every other page
-  rooms.html      pages under rooms/ (the first segment of the slug), when the file exists
+  contact.html    that one page (any page's slug + .html), when the file exists
+  rooms/page.html the pages under rooms/, when the file exists
 css/ js/ img/     the site's own files, copied as they are
 package.json      "build": "brease-client build", "dev": "brease-client serve"
 ```

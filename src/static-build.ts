@@ -153,15 +153,16 @@ const MIME: Record<string, string> = {
   '.webm': 'video/webm'
 }
 
-// The HTML file for a page, by where it sits: templates/home.html for the home page, templates/<first segment>.html
-// for pages under that path (templates/news.html for news/*), else templates/page.html.
+// The HTML file for a page, by where it sits: templates/home.html for the home page, templates/<slug>.html for that
+// one page (contact.html, news.html for the news list), templates/<first segment>/page.html for the pages under it
+// (news/page.html for every news/* article), else templates/page.html.
 export function templateFor(root: string, page: { slug: string }) {
   const dir = join(root, TEMPLATES_DIR)
   const slug = page.slug.replace(/^\/+|\/+$/g, '')
   const section = slug.includes('/') ? slug.split('/')[0] : null
   const candidates = [
-    slug === '' ? 'home.html' : null,
-    section ? `${section}.html` : null,
+    slug === '' ? 'home.html' : `${slug}.html`,
+    section ? `${section}/page.html` : null,
     'page.html'
   ].filter((c): c is string => !!c)
   for (const name of candidates) if (existsSync(join(dir, name))) return join(dir, name)
