@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.2
+
+- `getPage()` returns the page's `parentId`: pick a page's layout by its parent (`page.parentId === news.pageId`).
+- `brease-client build` also picks `templates/<parent's slug>/page.html` for the children of a page, whatever their
+  own slugs are.
+
 ## 0.19.1
 
 - `brease-client build`: `templates/<slug>.html` for one page and `templates/<first segment>/page.html` for the pages under it.

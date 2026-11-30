@@ -154,14 +154,18 @@ const MIME: Record<string, string> = {
 }
 
 // The HTML file for a page, by where it sits: templates/home.html for the home page, templates/<slug>.html for that
-// one page (contact.html, news.html for the news list), templates/<first segment>/page.html for the pages under it
-// (news/page.html for every news/* article), else templates/page.html.
-export function templateFor(root: string, page: { slug: string }) {
+// one page (contact.html, news.html for the news list), templates/<parent's slug>/page.html for the children of a
+// page (news/page.html for every article under News, _posts/page.html for imported posts), then
+// templates/<first segment>/page.html for pages under that path, else templates/page.html.
+export function templateFor(root: string, page: { slug: string; parentSlug?: string | null }) {
   const dir = join(root, TEMPLATES_DIR)
-  const slug = page.slug.replace(/^\/+|\/+$/g, '')
+  const trim = (s: string) => s.replace(/^\/+|\/+$/g, '')
+  const slug = trim(page.slug)
+  const parent = page.parentSlug != null ? trim(page.parentSlug) : null
   const section = slug.includes('/') ? slug.split('/')[0] : null
   const candidates = [
     slug === '' ? 'home.html' : `${slug}.html`,
+    parent ? `${parent}/page.html` : null,
     section ? `${section}/page.html` : null,
     'page.html'
   ].filter((c): c is string => !!c)
@@ -174,10 +178,27 @@ export const navigationKeys = (html: string) => [
   ...new Set([...html.matchAll(/data-brease="nav:([^"]+)"/g)].map((m) => m[1] as string))
 ]
 
+// Every page's slug per locale, read once per build, for picking a page's file by its parent.
+const slugIndex = new WeakMap<Brease, Map<string, Promise<Map<string, string>>>>()
+function slugsOf(brease: Brease, locale: string) {
+  const perLocale = slugIndex.get(brease) ?? new Map<string, Promise<Map<string, string>>>()
+  slugIndex.set(brease, perLocale)
+  let slugs = perLocale.get(locale)
+  if (!slugs) {
+    slugs = brease
+      .getPages({ locale })
+      .then((refs) => new Map(refs.map((r) => [r.pageId, r.slug])))
+      .catch(() => new Map<string, string>())
+    perLocale.set(locale, slugs)
+  }
+  return slugs
+}
+
 async function renderPage(brease: Brease, root: string, slug: string, locale: string) {
   const page = await brease.getPage(slug, { locale })
   if (!page) return null
-  const file = templateFor(root, { slug })
+  const parentSlug = page.parentId ? ((await slugsOf(brease, locale)).get(page.parentId) ?? null) : null
+  const file = templateFor(root, { slug, parentSlug })
   if (!file) throw new Error(`No template for "${slug || 'home'}": add ${TEMPLATES_DIR}/page.html`)
   const template = readFileSync(file, 'utf8')
   const [global, navigations, locales] = await Promise.all([

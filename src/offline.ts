@@ -193,6 +193,7 @@ function pageFor(seed: Seed, pageId: string, locale: string, mediaUrl: string): 
   return {
     pageId,
     name: page.meta.name,
+    parentId: page.meta.parentId ?? null,
     locale,
     slug: normalizeSlug(entry.slug),
     url,

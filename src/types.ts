@@ -97,6 +97,9 @@ export type BreaseLink = { label?: string; href: string; pageId?: string; target
 export type Page<T = Record<string, unknown>> = {
   pageId: string
   name: string
+  // The page's parent in the page tree (null at the top level): pick the page's layout by it. Absent from servers
+  // before 0.19.2.
+  parentId?: string | null
   locale: string
   slug: string
   url: string
