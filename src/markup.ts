@@ -6,7 +6,6 @@
 const BLOCKED_TAGS = [
   'script',
   'style',
-  'iframe',
   'frame',
   'frameset',
   'object',
@@ -24,6 +23,40 @@ const BLOCKED_TAGS = [
   'portal'
 ]
 const BLOCKED_TAG = new RegExp(`<\\s*/?\\s*(${BLOCKED_TAGS.join('|')})\\b`, 'i')
+// <iframe> only for embeds from these hosts, over https (srcdoc is refused with the other attributes).
+const EMBED_HOSTS = new Set([
+  'www.youtube.com',
+  'youtube.com',
+  'www.youtube-nocookie.com',
+  'youtube-nocookie.com',
+  'player.vimeo.com',
+  'www.google.com',
+  'maps.google.com',
+  'open.spotify.com',
+  'www.loom.com',
+  'calendly.com'
+])
+const IFRAME_TAG = /<\s*iframe\b((?:"[^"]*"|'[^']*'|[^'">])*)>?/gi
+const SRC_ATTR = /(?:^|[\s"'/])src\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi
+
+function badEmbed(attrs: string): string | null {
+  const sources = [...attrs.matchAll(SRC_ATTR)].map((m) =>
+    squeeze((m[1] as string).replace(/^["']|["']$/g, ''))
+  )
+  if (!sources.length) return 'An <iframe> needs an https src from a known embed host'
+  for (const src of sources) {
+    let host = ''
+    try {
+      const url = new URL(src)
+      if (url.protocol === 'https:') host = url.hostname.toLowerCase()
+      if (host === 'www.google.com' && !url.pathname.startsWith('/maps/embed')) host = ''
+    } catch {}
+    if (!EMBED_HOSTS.has(host))
+      return 'Embeds (<iframe>) are only allowed from YouTube, Vimeo, Google Maps, Spotify, Loom and Calendly'
+  }
+  return null
+}
+
 const EVENT_ATTR = /[\s"'/]on[a-z]+\s*=/i
 const OTHER_ATTR = /[\s"'/](srcdoc|formaction|xlink:href)\s*=/i
 const STYLE_CODE = /expression\s*\(|@import|behavior\s*:|-moz-binding/i
@@ -87,6 +120,10 @@ export function unsafeMarkup(value: string): string | null {
     if (!text.includes('<')) continue
     const tag = BLOCKED_TAG.exec(text)
     if (tag) return `<${(tag[1] as string).toLowerCase()}> isn't allowed in content`
+    for (const m of text.matchAll(IFRAME_TAG)) {
+      const bad = badEmbed(m[1] ?? '')
+      if (bad) return bad
+    }
     if (EVENT_ATTR.test(text)) return 'Event handler attributes (on…=) aren’t allowed in content'
     const other = OTHER_ATTR.exec(text)
     if (other) return `The ${(other[1] as string).toLowerCase()} attribute isn't allowed in content`
