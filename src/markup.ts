@@ -26,7 +26,8 @@ const BLOCKED_TAGS = [
   'animate',
   'set'
 ]
-const BLOCKED_TAG = new RegExp(`<\\s*/?\\s*(${BLOCKED_TAGS.join('|')})\\b`, 'i')
+// One run of spaces on each side of the slash, so a long run of spaces is read once (no backtracking).
+const BLOCKED_TAG = new RegExp(`<\\s*(?:/\\s*)?(${BLOCKED_TAGS.join('|')})\\b`, 'i')
 // <iframe> only for embeds from these hosts, over https (srcdoc is refused with the other attributes).
 const EMBED_HOSTS = new Set([
   'www.youtube.com',
@@ -139,8 +140,8 @@ export function unsafeMarkup(value: string): string | null {
       const bad = badScheme(raw, (s) => LINK_SCHEMES.has(s))
       if (bad) return bad
     }
-    for (const m of text.matchAll(/url\s*\(\s*("[^"]*"|'[^']*'|[^)]*)\)/gi)) {
-      const bad = unsafeSrc((m[1] as string).replace(/^["']|["']$/g, ''))
+    for (const m of text.matchAll(/url\s*\(([^)]*)\)/gi)) {
+      const bad = unsafeSrc((m[1] as string).trim().replace(/^["']|["']$/g, ''))
       if (bad) return bad
     }
   }
