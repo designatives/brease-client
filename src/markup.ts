@@ -140,7 +140,7 @@ export function unsafeMarkup(value: string): string | null {
       const bad = badScheme(raw, (s) => LINK_SCHEMES.has(s))
       if (bad) return bad
     }
-    for (const m of text.matchAll(/url\s*\(([^)]*)\)/gi)) {
+    for (const m of text.matchAll(/url\s*\(([^()]*)/gi)) {
       const bad = unsafeSrc((m[1] as string).trim().replace(/^["']|["']$/g, ''))
       if (bad) return bad
     }

@@ -91,7 +91,7 @@ function pathOf(seed: Seed, pageId: string, locale: string) {
   return entry ? buildPath(seed.settings, entry.slug, locale) : null
 }
 
-const PAGE_ANCHOR = /<a\b[^>]*\bdata-brease-page="([^"]+)"[^>]*>/g
+const PAGE_ANCHOR = /<a\b[^<>]*\bdata-brease-page="([^"]+)"[^<>]*>/g
 const FILE_REF = /brease-file:([^\s"'<>()]+)/g
 
 // Rich text: exported media (brease-file:<path>) → a URL of the file, and page links (data-brease-page) → the
