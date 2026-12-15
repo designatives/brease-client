@@ -20,7 +20,11 @@ const BLOCKED_TAGS = [
   'xmp',
   'plaintext',
   'math',
-  'portal'
+  'portal',
+  // Inline SVG can set a link's target from an animation (<animate attributeName="href" values="javascript:…">).
+  'svg',
+  'animate',
+  'set'
 ]
 const BLOCKED_TAG = new RegExp(`<\\s*/?\\s*(${BLOCKED_TAGS.join('|')})\\b`, 'i')
 // <iframe> only for embeds from these hosts, over https (srcdoc is refused with the other attributes).
@@ -129,7 +133,7 @@ export function unsafeMarkup(value: string): string | null {
     if (other) return `The ${(other[1] as string).toLowerCase()} attribute isn't allowed in content`
     if (STYLE_CODE.test(text)) return 'Script in styles isn’t allowed in content'
     for (const m of text.matchAll(
-      /(?:href|src|action|poster|background|data|cite)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi
+      /(?:href|src|action|poster|background|data|cite|values|to|from)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi
     )) {
       const raw = (m[1] as string).replace(/^["']|["']$/g, '')
       const bad = badScheme(raw, (s) => LINK_SCHEMES.has(s))
