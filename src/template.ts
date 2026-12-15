@@ -1,5 +1,6 @@
 import { headTags } from './html'
 import type { LocaleLink } from './locales'
+import { unsafeHref, unsafeMarkup, unsafeSrc } from './markup'
 import type { Navigation, NavigationItem, Page } from './types'
 
 // A static site's own HTML, filled from Brease: the same data-brease markers the editor reads say where each
@@ -182,6 +183,9 @@ const isImage = (v: unknown): v is { url: string; alt?: string; width?: number; 
 const isLink = (v: unknown): v is { label?: string; href: string; target?: string } =>
   !!v && typeof v === 'object' && typeof (v as { href?: unknown }).href === 'string'
 const looksLikeHtml = (v: string) => /<[a-z][\s\S]*>/i.test(v)
+// A URL inside url('…') in a style attribute: nothing that ends the string, the url() or the attribute.
+const cssUrl = (url: string) =>
+  url.replace(/['"()\\<>\s]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`)
 
 function setText(el: Element, value: string, html: boolean) {
   el.children = [{ kind: 'raw', text: html ? value : escapeText(value) }]
@@ -327,7 +331,9 @@ export function renderTemplate(template: string, data: TemplateData): string {
           )
         }
       } else if (isImage(value)) {
-        if (el.tag === 'img' || el.tag === 'source') {
+        if (unsafeSrc(value.url)) {
+          // A script URL is left out rather than rendered.
+        } else if (el.tag === 'img' || el.tag === 'source') {
           setAttr(el, el.tag === 'source' ? 'srcset' : 'src', value.url)
           if (el.tag === 'img') {
             removeAttr(el, 'srcset')
@@ -340,18 +346,20 @@ export function renderTemplate(template: string, data: TemplateData): string {
           setAttr(
             el,
             'style',
-            `${style ? `${style.replace(/;?$/, ';')} ` : ''}background-image: url('${value.url}')`
+            `${style ? `${style.replace(/;?$/, ';')} ` : ''}background-image: url('${cssUrl(value.url)}')`
           )
         }
       } else if (isLink(value)) {
-        if (el.tag === 'a') {
+        if (el.tag === 'a' && !unsafeHref(value.href)) {
           setAttr(el, 'href', value.href)
           if (value.target === '_blank') setAttr(el, 'target', '_blank')
         }
         if (value.label !== undefined && !elements(el.children).length) setText(el, value.label, false)
       } else if (typeof value === 'string' || typeof value === 'number') {
         const text = String(value)
-        setText(el, text, attr(el, 'data-brease-html') !== undefined || looksLikeHtml(text))
+        // HTML that would run script is shown as text instead.
+        const html = attr(el, 'data-brease-html') !== undefined || looksLikeHtml(text)
+        setText(el, text, html && !unsafeMarkup(text))
         return
       }
     }

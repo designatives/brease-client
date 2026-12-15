@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.3
+
+- `brease-client build`: content that would run script is never rendered. HTML with `<script>`, event handlers
+  (`onerror=`…) or `javascript:` links is shown as text, links and images with script URLs are left out, and
+  background image URLs can't break out of their `style`.
+
 ## 0.19.2
 
 - `getPage()` returns the page's `parentId`: pick a page's layout by its parent (`page.parentId === news.pageId`).

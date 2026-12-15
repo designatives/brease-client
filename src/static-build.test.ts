@@ -103,6 +103,28 @@ const fake = {
 } as unknown as Brease
 
 describe('renderTemplate', () => {
+  it('never renders content that would run script', () => {
+    const html = renderTemplate(
+      '<div data-brease="body"></div><a data-brease="cta">x</a><img data-brease="pic"><div data-brease="bg"></div>',
+      {
+        page: {
+          pageId: 'p',
+          locale: 'en',
+          resolvedSeo: CONTENT.en?.['']?.resolvedSeo,
+          content: {
+            body: '<img src=x onerror=alert(1)>',
+            cta: { label: 'Go', href: 'javascript:alert(1)' },
+            pic: { url: 'javascript:alert(1)', alt: '' },
+            bg: { url: "https://x.test/a.jpg');x:url('" }
+          }
+        } as unknown as Page
+      }
+    )
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+    expect(html).not.toContain('javascript:')
+    expect(html).toContain("url('https://x.test/a.jpg%27%29;x:url%28%27')")
+  })
+
   it('fills text, rich text, images, links, lists, menus, site-wide fields and the head', () => {
     const template = readFileSync(join(STARTER, 'templates', 'home.html'), 'utf8')
     const html = renderTemplate(template, {
